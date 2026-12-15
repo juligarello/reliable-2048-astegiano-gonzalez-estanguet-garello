@@ -19,6 +19,7 @@ from typing import Tuple
 
 PASS = "PASS"       # program exited normally, no errors reported
 FAIL = "FAIL"       # program signalled a bug (non-zero exit, assertion error)
+REJECTED = "REJECTED" # program rejected the input (e.g. IllegalArgumentException)
 UNRESOLVED = "UNRESOLVED"  # e.g. timeout or unexpected error in the runner
 
 # ---------------------------------------------------------------------------
@@ -63,7 +64,7 @@ class CLIRunner(Runner):
             return None, UNRESOLVED
 
         if "IllegalArgumentException" in result.stderr:
-            return result, UNRESOLVED
+            return result, REJECTED
 
         if result.returncode == 0 and not result.stderr:
             return result, PASS
@@ -213,10 +214,10 @@ class Mutator(Fuzzer):
 
 def main():
     runner = CLIRunner(board_mode=True)
-    fuzzer = GrammarBasedFuzzer(min_moves=10, max_moves=50, min_size=4, max_size=19)
+    fuzzer = Mutator(GrammarBasedFuzzer(min_moves=10, max_moves=20, min_size=4, max_size=10), min_mutations=1, max_mutations=3)
 
     trials = 50
-    outcomes = {PASS: 0, FAIL: 0, UNRESOLVED: 0}
+    outcomes = {PASS: 0, FAIL: 0, REJECTED: 0, UNRESOLVED: 0}
 
     print(f"Running {trials} fuzzing trials...\n")
 
