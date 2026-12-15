@@ -19,8 +19,8 @@ from typing import Tuple
 
 PASS = "PASS"       # program exited normally, no errors reported
 FAIL = "FAIL"       # program signalled a bug (non-zero exit, assertion error)
+REJECTED = "REJECTED" # program rejected the input (e.g. IllegalArgumentException)
 UNRESOLVED = "UNRESOLVED"  # e.g. timeout or unexpected error in the runner
-MUTANTE_KILL = "MUTANTE_KILL"  # the mutante was killed by the test
 
 # ---------------------------------------------------------------------------
 # Valid input alphabet
@@ -41,56 +41,6 @@ class Runner:
 
 
 class CLIRunner(Runner):
-    """
-    Runs the 2048 CLI as a subprocess, feeding `inp` to its stdin.
-
-    Returns a (CompletedProcess, outcome) pair where outcome is one of
-    PASS, FAIL, or UNRESOLVED.
-    """
-
-    COMMAND = ['java','-ea', '-cp','./target/classes', 'ar.edu.unrc.game2048.MainCLI']
-    TIMEOUT = 10  # seconds
-
-    def run(self, inp: str) -> Tuple[subprocess.CompletedProcess, str]:
-        try:
-            result = subprocess.run(
-                self.COMMAND,
-                input=inp,
-                capture_output=True,
-                text=True,
-                timeout=self.TIMEOUT
-            )
-        except subprocess.TimeoutExpired:
-            return None, UNRESOLVED
-
-        if result.returncode != 0 or result.stderr:
-            return result, FAIL
-
-        return result, PASS
-
-class GrammarCLIRunner(Runner):
-
-    COMMAND = ['java', '-ea', '-cp', './target/classes', 'ar.edu.unrc.game2048.MainCLI', 's']
-    TIMEOUT = 10
-
-    def run(self, inp: str) -> Tuple[subprocess.CompletedProcess, str]:
-        try:
-            result = subprocess.run(
-                self.COMMAND,
-                input=inp,
-                capture_output=True,
-                text=True,
-                timeout=self.TIMEOUT
-            )
-        except subprocess.TimeoutExpired:
-            return None, UNRESOLVED
-
-        if result.returncode != 0 or result.stderr:
-            return result, FAIL
-
-        return result, PASS
-
-class MutationCLIRunner(Runner):
 
     BASE = ['java', '-ea', '-cp', './target/classes', 'ar.edu.unrc.game2048.MainCLI']
     TIMEOUT = 10
@@ -114,7 +64,7 @@ class MutationCLIRunner(Runner):
             return None, UNRESOLVED
 
         if "IllegalArgumentException" in result.stderr:
-            return result, MUTANTE_KILL
+            return result, REJECTED
 
         if result.returncode == 0 and not result.stderr:
             return result, PASS
@@ -169,21 +119,7 @@ class RandomFuzzer(Fuzzer):
             moves.append(random.choice(KEYS))
 
         return "\n".join(moves) + "\n" + QUIT + "\n"
-        """
-        TODO: Implement this method.
 
-        Return a string representing a sequence of moves for the 2048 CLI.
-        Each key must be on its own line (followed by '\\n').
-        The sequence must end with the quit key ('q') on its own line.
-
-        Use `self.min_length` and `self.max_length` to decide how many moves
-        to generate, and pick keys randomly from the KEYS list.
-
-        Example output for a sequence of 3 moves:
-            'w\\na\\nd\\nq\\n'
-        
-        raise NotImplementedError
-        """
 
 # ---------------------------------------------------------------------------
 # GrammarBasedFuzzer
@@ -277,11 +213,11 @@ class Mutator(Fuzzer):
 # ---------------------------------------------------------------------------
 
 def main():
-    runner = MutationCLIRunner(board_mode=True)
-    fuzzer = Mutator(GrammarBasedFuzzer(min_moves=1, max_moves=15, min_size=1, max_size=10), min_mutations=1, max_mutations=5)
+    runner = CLIRunner(board_mode=True)
+    fuzzer = Mutator(GrammarBasedFuzzer(min_moves=10, max_moves=20, min_size=4, max_size=10), min_mutations=1, max_mutations=3)
 
     trials = 50
-    outcomes = {PASS: 0, FAIL: 0, UNRESOLVED: 0, MUTANTE_KILL: 0}
+    outcomes = {PASS: 0, FAIL: 0, REJECTED: 0, UNRESOLVED: 0}
 
     print(f"Running {trials} fuzzing trials...\n")
 
@@ -293,7 +229,6 @@ def main():
 
         print(f"--- Trial {i + 1:>3} | {outcome} ---")
         print(f"Input : {inp.replace(chr(10), ' ').strip()}")
-        print(f"Original: {fuzzer.original}")
 
         if result is not None:
             print(f"Exit  : {result.returncode}")
