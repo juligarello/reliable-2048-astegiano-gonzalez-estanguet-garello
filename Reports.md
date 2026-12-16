@@ -55,24 +55,44 @@ Evosouite: genera suites atraves de la busqueda evolutiva minetras que randoop e
 Evosuite logro mejores resultados en el proyecto abaracando mas cobertura con mucha menos cantidad de test incluso cuando el randoop tenia el repOk, lo que no se pudo comparar es la mutación.
 
 ## Descripción del fuzzer
+Para implementar la técnica de fuzzing se desarrollaron dos componentes principales: un generador de entradas (Fuzzer) y un ejecutor (Runner).
 
-Para ello se implementaron dos componentes: un Fuzzer y un Runner. Método fuzz(). La clase RandomFuzzer recibe una longitud mínima y una máxima. Al invocar fuzz(), se elige al azar la cantidad de movimientos de la secuencia dentro de ese rango y luego se genera cada movimiento seleccionando aleatoriamente una tecla del dominio válido del juego (w, a, s, d). Las teclas se separan con saltos de línea, de modo que cada una sea interpretada como una entrada independiente por la entrada estándar, y la secuencia siempre finaliza con la tecla q, que provoca la salida controlada del programa. Clase CLIRunner. Esta clase ejecuta MainCLI como un subproceso de Java con las aserciones habilitadas (-ea), de modo que se detecten violaciones de aserciones del código. La secuencia generada se envía por entrada estándar y se capturan la salida estándar, la salida de error y el código de salida. Además, se define un timeout de 10 segundos para evitar que una ejecución quede bloqueada indefinidamente.
-Cada ejecución se clasifica en:
-PASS: el programa terminó con código de salida 0 y sin escribir en stderr.
-FAIL: el código de salida es distinto de cero o hubo salida por stderr (por ejemplo, una excepción o un AssertionError).
-UNRESOLVED: se superó el tiempo máximo, por lo que no pudo determinarse el resultado.
+RandomFuzzer. Esta clase recibe como parámetros una longitud mínima y una longitud máxima para las secuencias de movimientos. Al invocar el método fuzz(), se selecciona aleatoriamente una cantidad de movimientos dentro del intervalo establecido. Posteriormente, cada movimiento se genera mediante la selección aleatoria de una tecla perteneciente al conjunto de entradas válidas del juego (w, a, s, d).
+
+Las teclas generadas se separan mediante saltos de línea, de manera que cada una sea interpretada como una entrada independiente a través de la entrada estándar del programa. Finalmente, se agrega la tecla q, que permite finalizar la ejecución de forma controlada.
+
+CLIRunner. Esta clase es responsable de ejecutar MainCLI como un subproceso de Java, utilizando la opción -ea para habilitar las aserciones durante la ejecución. La secuencia generada por el fuzzer se proporciona mediante la entrada estándar, mientras que se capturan la salida estándar, la salida de error y el código de finalización del proceso.
+
+Además, se establece un tiempo máximo de ejecución de 10 segundos, con el objetivo de evitar que una ejecución permanezca bloqueada indefinidamente.
+
+Cada ejecución se clasifica en una de las siguientes categorías:
+
+PASS: el programa finaliza con código de salida cero y no produce mensajes en la salida de error.
+
+FAIL: el programa finaliza con un código de salida distinto de cero o genera mensajes en la salida de error. Esto puede indicar la presencia de excepciones, errores de aserción u otros problemas durante la ejecución.
+
+UNRESOLVED: se excede el tiempo máximo establecido, por lo que no es posible determinar el resultado de la ejecución.
 
 ## Ejecución
-
-El main() crea un CLIRunner y un RandomFuzzer, y repite 50 veces el ciclo de generar una secuencia con fuzz(), ejecutarla con el runner y registrar su clasificación. Al finalizar, imprime el total de ejecuciones por cada categoría.
+El método main() se encarga de configurar el experimento mediante la creación de una instancia de RandomFuzzer y otra de CLIRunner.
+A continuación, se realizan 50 iteraciones. En cada una se genera una nueva secuencia de movimientos mediante el método fuzz(), se ejecuta el programa utilizando el runner y se registra el resultado obtenido.
+Finalmente, se presenta un resumen con la cantidad de ejecuciones correspondientes a cada categoría de clasificación.
 
 ## Resultados
+Para la experimentación se utilizaron secuencias de entre 100 y 250 movimientos, realizando un total de 50 ejecuciones.
 
-En nuestro caso se utilizaron secuencias de entre 100 y 250 movimientos y 50 ejecuciones. En ninguna de ellas se detectaron errores. Cabe aclarar que este resultado no demuestra la ausencia de fallos, sino que las secuencias generadas no lograron exponer ninguno. Una posible limitación es que el fuzzer solo utiliza entradas válidas, por lo que no ejercita el manejo de entradas inesperadas.
+Los resultados obtenidos no evidenciaron fallos durante las ejecuciones realizadas. Sin embargo, esto no permite concluir que el programa se encuentre libre de defectos, sino únicamente que las entradas generadas no lograron exponer comportamientos incorrectos bajo las condiciones evaluadas.
+Una de las principales limitaciones de esta implementación es que el generador utiliza exclusivamente entradas pertenecientes al dominio válido del juego. Por lo tanto, no se evalúa el comportamiento del programa frente a entradas malformadas o inesperadas, lo que restringe el alcance de la exploración realizada.
 
-## Conclusión General
+## Conclusión general
+Con el objetivo de evaluar distintas estrategias de generación automática de pruebas y detección de defectos, se experimentó con tres técnicas: fuzzing, Randoop y EvoSuite. Los resultados permitieron observar que cada herramienta aborda el proceso de testing desde una perspectiva diferente, por lo que sus aportes y alcances no son equivalentes.
+ 
+El fuzzer se orienta a explorar el comportamiento del programa mediante la generación de secuencias de entradas y la observación de los resultados de ejecución. En este caso, las pruebas se realizaron sobre la interfaz de línea de comandos del juego 2048, verificando que las ejecuciones finalizaran correctamente y sin errores reportados. Los resultados no evidenciaron fallos durante las ejecuciones normales, lo que sugiere que la aplicación presenta un comportamiento estable frente a las secuencias aleatorias de movimientos evaluadas.
+Por su parte, Randoop genera automáticamente secuencias de invocaciones a métodos y permite detectar comportamientos inesperados, excepciones y posibles violaciones de contratos entre métodos. Durante la experimentación, varios de los tests generados inicialmente no pudieron ejecutarse correctamente debido a que alcanzaban el límite de iteraciones establecido (Loop has been executed more times than the allowed 10000), por lo que fue necesario filtrarlos. A pesar de esta limitación, la herramienta obtuvo resultados satisfactorios en el análisis mediante mutaciones, logrando eliminar el 91 % de los mutantes durante la fase posterior a repOK.
+Finalmente, EvoSuite se destacó por generar conjuntos de pruebas con buenos niveles de cobertura de líneas y ramas utilizando una cantidad relativamente reducida de tests. Su estrategia de búsqueda evolutiva permitió obtener una suite de pruebas más compacta y orientada a los criterios de cobertura establecidos. Sin embargo, durante la experimentación no se identificaron defectos adicionales mediante esta herramienta.
 
-Para ver qué técnica sirve mejor para controlar errores, probamos las tres sobre el proyecto: el fuzzer, Randoop y EvoSuite. Lo primero que notamos es que cada una ataca el problema de manera distinta. El fuzzer tira secuencias de teclas a la CLI, espera que no explote y que termine con un código de salida normal. Randoop genera en cantidad de secuencias al azar y se fija si se rompen contratos como equals/hashCode o si salta alguna excepción. EvoSuite busca cubrir la mayor cantidad de líneas y ramas posibles con la menor cantidad de tests, y de paso mockea el azar.En cuanto a resultados, nos pasaron cosas de todo tipo. El fuzzer no encontró crashes en la ejecución normal: la CLI aguanta bien las secuencias random. Con Randoopvarios tests generados no servían (nos tiraban "Loop has been executed more times than the allowed 10000") y hubo que filtrarlos. Igual, en la parte de mutaciones rindió bien: mató el 91% de los mutantes en la fase post-repOK. EvoSuite fue el que mejor cobertura sacó con menos tests y mucho más prolijitos, pero no mostró bugs nuevos.Qué nos sirvió más en este programa en particular. El 2048 no es un programa que crashee fácil, los errores reales son de lógica, de estados de tablero que quedan inconsistentes. Para resumir: el fuzzer es el mejor detector de errores en este proyecto, Randoop sirve para chequear contratos y mutación, y EvoSuite tiene más cobertura.
+En función de los resultados obtenidos, se puede concluir que las tres técnicas presentan ventajas complementarias. En el contexto del proyecto 2048, el fuzzing permitió evaluar la estabilidad de la interfaz frente a secuencias aleatorias de movimientos; Randoop resultó útil para analizar contratos y evaluar la efectividad de las pruebas mediante mutaciones; mientras que EvoSuite se destacó en la generación de pruebas orientadas a maximizar la cobertura del código.
+
 
 # Assignment 4
 
