@@ -4,8 +4,8 @@
 
 - **Clase:** `Cell.java:69`
 - **Test que lo demuestra:** `CellTest.testCanMergeWith` (linea `assertFalse(cell1.canMergeWith(null))`)
-- **Descripcion:** Al pasar `null` como parametro a `canMergeWith()`, se produce un `NullPointerException` porque se intenta acceder al campo `value` de un objeto nulo.
-- **Comportamiento esperado:** Deberia retornar `false` ya que una celda no puede fusionarse con `null`.
+- **Descripcion:** Al pasar `null` como parametro a `canMergeWith()`, no se produce una excepcion y simplemente devuelve false.
+- **Comportamiento esperado:** Deberia retornar `NullPointerException` ya que una celda no puede fusionarse con `null`.
 - **Severidad:** Media
 
 ## Bug 2: Cell(1) no valida correctamente
