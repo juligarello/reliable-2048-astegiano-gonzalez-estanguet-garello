@@ -60,15 +60,6 @@ Las salidas quedaron guardadas en `daikon-tests-propios.txt` (tests manuales), `
 Daikon lee la traza completa y contrasta las observaciones con una biblioteca de plantillas de invariantes: conserva las que se cumplen en todas las observaciones. Agrupa el resultado por punto de programa (`OBJECT`, `ENTER`, `EXIT`), que analizamos en la Fase 3
 
 ## Fase 3 — Inspección y evaluación de invariantes
-
-### 3.1 Estructura de los puntos de programa
-
-Daikon organiza las invariantes según el punto del programa al que pertenecen:
-
-- `OBJECT`: invariantes de clase; describen el estado observable del objeto, el equivalente a nuestro `repOk()`.
-- `ENTER`: precondiciones que se cumplen al entrar al método.
-- `EXIT`: postcondiciones que se cumplen al salir del método. En este punto `orig(x)` se refiere al valor que tenía `x` al entrar.
-
 ### 3.2 Evaluación de invariantes
 
 Para cada invariante nos preguntamos si era correcta, si era útil para detectar bugs, si ya estaba expresada en `repOk()` y si era demasiado fuerte (*too strong*). Usamos las categorías del assignment: **correcta y útil**, **correcta pero trivial**, **espuria / likely spurious** o **incorrecta**. Ninguna invariante resultó incorrecta en el sentido de contradecir las trazas; las que llamamos espurias son demasiado fuertes, porque se cumplen en lo observado pero no en todos los estados válidos del programa.
