@@ -77,37 +77,37 @@ Para cada invariante nos preguntamos si era correcta, si era útil para detectar
 
 | Invariante | Dónde | Clasificación | Por qué |
 |---|---|---|---|
-| `this.value >= 0` | `OBJECT` (todas las corridas) | Correcta y útil | Es la propiedad básica de representación y está en `Cell.repOk()`. |
-| `this.value >= ar.edu.unrc.game2048.Cell.EMPTY.value` | `OBJECT` (todas las corridas) | Correcta pero trivial | Como `EMPTY.value == 0`, no aporta nada que no diga ya `this.value >= 0`. |
-| `value >= 0` | `Cell(int)` `ENTER` | Correcta y útil | El constructor rechaza valores negativos. Daikon no infiere la restricción completa de que el valor sea 0 o potencia de dos: sí infiere `is a power of 2` en métodos, pero no la combina con el caso vacío a nivel de objeto. |
-| `(this.value == 0) <==> (return == true)` | `isEmpty()` `EXIT` | Correcta y útil | Expresa exactamente el comportamiento del método. |
-| `2 * this.value - return.value == 0` | `mergeWith()` `EXIT` (fuzzer) | Correcta y útil | Fusionar duplica el valor de la celda. En las trazas manuales y de Randoop sólo se llegó a versiones más débiles como `return.value % this.value == 0` o `this.value < return.value`. |
-| `this.value is a power of 2` | `canMergeWith()`, `isEmpty()` y `mergeWith()` `EXIT` (fuzzer) | Correcta pero parcial | Daikon sí tiene la plantilla de potencia de dos, pero sólo la afirma en puntos condicionados a que la celda no esté vacía; no la combina como `value == 0 || value es potencia de 2` para todo el objeto. |
-| `this.value - return + 31 == 0` | `hashCode()` `EXIT` | Correcta pero trivial | Reproduce el código de `Objects.hash(value)` (`return = value + 31`); no expresa una regla del juego. |
-| `this.value one of { 0, 2, 8 }` | `equals()` `EXIT` (fuzzer) | Espuria | Sólo refleja los valores usados en las trazas. Un `equals` entre dos celdas de 16 devuelve `true` y viola la lista. |
-| `return.value one of { 4, 8 }` | `mergeWith()` `EXIT` (manuales) | Espuria | Con los tests manuales sólo se fusionaron valores chicos; una fusión válida 8 + 8 = 16 la rompe. Con Randoop pasó a `{ 4, 8, 64 }`, que sigue siendo espuria. |
+| `this.value >= 0` | `OBJECT` (todas las corridas) | Correcta y útil | Está en `Cell.repOk()` |
+| `this.value >= ar.edu.unrc.game2048.Cell.EMPTY.value` | `OBJECT` (todas las corridas) | Correcta pero trivial | Redundante con `value >= 0` |
+| `value >= 0` | `Cell(int)` `ENTER` | Correcta y útil | Constructor rechaza negativos |
+| `(this.value == 0) <==> (return == true)` | `isEmpty()` `EXIT` | Correcta y útil | Define exactamente `isEmpty()` |
+| `2 * this.value - return.value == 0` | `mergeWith()` `EXIT` (fuzzer) | Correcta y útil | Fusionar duplica el valor |
+| `this.value is a power of 2` | `canMergeWith()`, `isEmpty()` y `mergeWith()` `EXIT` (fuzzer) | Correcta pero parcial | Sólo celdas no vacías |
+| `this.value - return + 31 == 0` | `hashCode()` `EXIT` | Correcta pero trivial | Refleja `Objects.hash(value)` |
+| `this.value one of { 0, 2, 8 }` | `equals()` `EXIT` (fuzzer) | Espuria | Sólo valores observados |
+| `return.value one of { 4, 8 }` | `mergeWith()` `EXIT` (manuales) | Espuria | Sólo fusiones chicas |
 
 #### Invariantes de Board
 
 | Invariante | Dónde | Clasificación | Por qué |
 |---|---|---|---|
-| `this.grid != null` | `OBJECT` (todas) | Correcta y útil | Está en `Board.repOk()`. |
-| `this.size == size(this.grid[])` | `OBJECT` (todas) | Correcta y útil | La cantidad de filas de la grilla coincide con `size`; está en `repOk()`. No alcanza para probar que la matriz sea cuadrada. |
-| `this.size >= 1` | `OBJECT` (Randoop) | Correcta y útil | Equivale a `size > 0` de `repOk()`. Reemplazó a la versión espuria `this.size one of { 2, 3, 4 }`. |
-| `this.score >= 0` | `OBJECT` (Randoop y fuzzer) | Correcta y útil | Está en `repOk()`. Con los tests manuales no aparecía porque sólo se observaban puntajes 0, 4 y 8. |
-| `this.random != null` | `OBJECT` (todas) | Correcta pero trivial | El constructor siempre asigna un `Random`; además ya está en `repOk()`. |
-| `this.score % DEFAULT_SIZE == 0` | `OBJECT` (Randoop y fuzzer) | Correcta y no trivial | Cada fusión suma una potencia de dos mayor o igual a 4, por lo que el puntaje siempre es múltiplo de 4. No está en `repOk()`, pero es una consecuencia del sistema de puntaje. |
-| `this.size one of { 2, 3, 4 }` | `OBJECT` (manuales y fuzzer) | Espuria | El constructor acepta tamaños de 1 a 19. Sólo se construyeron tableros de esos tamaños en las trazas. |
-| `this.score % this.size == 0` | `OBJECT` (manuales y fuzzer) | Espuria | Contraejemplo: un tablero de `size == 3` donde se fusionan dos fichas 2 queda con `score == 4`, y `4 % 3 != 0`. |
-| `this.score != size(this.grid[])-1` | `OBJECT` (manuales y fuzzer) | Espuria | No surge de ninguna regla del juego. Contraejemplo: un tablero de `size == 1` con `score == 0`, o uno de `size == 5` con `score == 4`. |
-| `ar.edu.unrc.game2048.Board.WINNING_VALUE > this.score` | `OBJECT` (todas) | Espuria | El puntaje es acumulativo: se puede superar 2048 y seguir jugando. Daikon la infirió porque las trazas no llegaron a partidas largas o no siguieron después de ganar. |
-| `ar.edu.unrc.game2048.Board.WINNING_VALUE > this.size` | `OBJECT` (Randoop) | Correcta pero trivial | El constructor limita el tamaño a 1..19, así que 2048 > `size` se cumple siempre, pero no aporta nada. Si se sacara el límite, sería espuria. |
-| `ar.edu.unrc.game2048.Board.DEFAULT_SIZE >= this.size` | `OBJECT` (manuales y fuzzer) | Espuria | Hay tableros válidos de tamaño mayor a 4. Desapareció con Randoop cuando se generaron tableros más grandes. |
-| `this.size one of { 4, 10, 16 }` | `moveUp()` / `moveLeft()` `EXIT`, condición `return == true` (Randoop) | Espuria | Son sólo los tamaños en los que Randoop observó movimientos exitosos; un tablero válido de otro tamaño también se puede mover. |
-| `(return == true) ==> (this.score == 0)` | `isWinningBoard()` `EXIT` | Espuria | Un tablero ganador en una partida real tiene puntaje mayor que 0; sólo se observaron tableros ganadores armados con puntaje 0. |
-| `this.score >= orig(this.score)` | `moveUp()` / `moveDown()` / `moveLeft()` / `moveRight()` `EXIT` (Randoop y fuzzer) | Correcta y útil | El puntaje nunca disminuye al mover. Es una postcondición útil que no está en `repOk()` porque compara el estado anterior con el posterior. |
-| `(return == false) ==> (this.score == orig(this.score))` | movimientos `EXIT` | Correcta y útil | Si el movimiento no cambia el tablero, no suma puntos. |
-| `this.grid == orig(this.grid)` | movimientos `EXIT` | Correcta pero trivial | La referencia a la grilla no cambia entre movimientos; se modifica su contenido, no el arreglo. |
+| `this.grid != null` | `OBJECT` (todas) | Correcta y útil | Está en `Board.repOk()` |
+| `this.size == size(this.grid[])` | `OBJECT` (todas) | Correcta y útil | Filas coinciden con `size` |
+| `this.size >= 1` | `OBJECT` (Randoop) | Correcta y útil | Equivale a `size > 0` |
+| `this.score >= 0` | `OBJECT` (Randoop y fuzzer) | Correcta y útil | Está en `repOk()` |
+| `this.random != null` | `OBJECT` (todas) | Correcta pero trivial | Constructor asigna `Random` |
+| `this.score % DEFAULT_SIZE == 0` | `OBJECT` (Randoop y fuzzer) | Correcta y no trivial | Puntaje siempre múltiplo de 4 |
+| `this.size one of { 2, 3, 4 }` | `OBJECT` (manuales y fuzzer) | Espuria | Sólo tamaños observados |
+| `this.score % this.size == 0` | `OBJECT` (manuales y fuzzer) | Espuria | Falla con `size == 3` |
+| `this.score != size(this.grid[])-1` | `OBJECT` (manuales y fuzzer) | Espuria | Sin regla del juego |
+| `ar.edu.unrc.game2048.Board.WINNING_VALUE > this.score` | `OBJECT` (todas) | Espuria | Score puede superar 2048 |
+| `ar.edu.unrc.game2048.Board.WINNING_VALUE > this.size` | `OBJECT` (Randoop) | Correcta pero trivial | Trivial por límite 1..19 |
+| `ar.edu.unrc.game2048.Board.DEFAULT_SIZE >= this.size` | `OBJECT` (manuales y fuzzer) | Espuria | Hay tableros mayores a 4 |
+| `this.size one of { 4, 10, 16 }` | `moveUp()` / `moveLeft()` `EXIT`, condición `return == true` (Randoop) | Espuria | Sólo tamaños con movimientos |
+| `(return == true) ==> (this.score == 0)` | `isWinningBoard()` `EXIT` | Espuria | Ganar no implica score 0 |
+| `this.score >= orig(this.score)` | `moveUp()` / `moveDown()` / `moveLeft()` / `moveRight()` `EXIT` (Randoop y fuzzer) | Correcta y útil | Score nunca disminuye |
+| `(return == false) ==> (this.score == orig(this.score))` | movimientos `EXIT` | Correcta y útil | Movimiento sin efecto no suma |
+| `this.grid == orig(this.grid)` | movimientos `EXIT` | Correcta pero trivial | Referencia a grilla no cambia |
 
 ### 3.3 Ampliar la cobertura de las trazas y volver a correr
 
@@ -156,4 +156,4 @@ Si medimos por cobertura o calidad de suite, las herramientas automáticas aport
 
 ## Conclusión
 
-Resolvimos el assignment recorriendo sus cuatro fases: instrumentamos `Cell` y `Board` con Chicory a partir de los tests manuales, Randoop y el fuzzer; inferimos las invariantes con Daikon; las clasificamos en correctas y útiles, triviales o espurias; y comparamos los resultados con `repOk()` y con los oráculos de los assignments anteriores. Daikon es una herramienta útil para proponer invariantes y encontrar pre y postcondiciones, pero no reemplaza ni a `repOk()` ni a los oráculos manuales: depende de la variedad de las trazas y siempre requiere revisar y filtrar las invariantes espurias a mano.
+Daikon es una herramienta útil para proponer invariantes y encontrar pre y postcondiciones, pero no reemplaza ni a `repOk()` ni a los oráculos manuales: depende de la variedad de las trazas y siempre requiere revisar y filtrar las invariantes espurias a mano.Que tan buena son las invariantes que infiere depende mucho de la variedad de trazas.
