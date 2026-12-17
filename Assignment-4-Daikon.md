@@ -57,7 +57,7 @@ java -cp lib/daikon.jar daikon.Daikon \
 
 Las salidas quedaron guardadas en `daikon-tests-propios.txt` (tests manuales), `daikon-tests-randoops-propios.txt` / `daikon-tests-randoop.txt` (Randoop) y `daikon-outputFuzzer.txt` (fuzzer), además de la traza `daikon-traces/fuzzer.dtrace.gz`.
 
-Daikon lee la traza completa y contrasta las observaciones con una biblioteca de plantillas de invariantes: conserva las que se cumplen en todas las observaciones. Agrupa el resultado por punto de programa (`OBJECT`, `ENTER`, `EXIT`), que analizamos en la Fase 3. En las tres corridas `Cell` produjo 2 invariantes de objeto (`OBJECT`) y `Board` entre 11 y 13.
+Daikon lee la traza completa y contrasta las observaciones con una biblioteca de plantillas de invariantes: conserva las que se cumplen en todas las observaciones. Agrupa el resultado por punto de programa (`OBJECT`, `ENTER`, `EXIT`), que analizamos en la Fase 3
 
 ## Fase 3 — Inspección y evaluación de invariantes
 
